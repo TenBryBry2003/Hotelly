@@ -134,8 +134,33 @@
   };
   const openPlace = p => { p.id ? N.land(p.id) : N.play(p.sound || 'pop'); enter(); S.place = p; render(true); sheet(false); layers(); };
 
+  // Changes only what differs, so photos, focus and scrolling stay put. List rows are matched by hotel, so sorting moves them.
+  const keyOf = e => e.nodeName === 'LI' ? e.querySelector('[data-hotel]')?.dataset.hotel : e.dataset?.key;
+  const patch = (old, now) => {
+    const rows = new Map([...old.childNodes].map(n => [keyOf(n), n])); rows.delete(undefined); let at = old.firstChild;
+    for (const n of [...now.childNodes]) {
+      const k = keyOf(n); let o = k ? rows.get(k) : at;
+      if (!k) while (o && keyOf(o)) o = o.nextSibling;
+      if (!o || o.nodeName !== n.nodeName || o.className !== n.className && o.parentNode.id === 'view') { old.insertBefore(n, at); continue; }
+      if (o === at) at = at.nextSibling; else old.insertBefore(o, at);
+      if (o.isEqualNode(n)) continue;
+      if (o.nodeType !== 1) { o.nodeValue = n.nodeValue; continue; }
+      for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+      for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+      patch(o, n);
+    }
+    while (at) { const next = at.nextSibling; at.remove(); at = next; }
+  };
+  let shown = null, pressed = null;
   const render = top => {
-    const v = $('#view'), y = v.scrollTop; v.innerHTML = S.place ? views.place(S.place) : views[S.tab](); $('#back').hidden = kindOf() === 'list'; v.scrollTop = top ? 0 : y;
+    const v = $('#view'), html = S.place ? views.place(S.place) : views[S.tab](), screen = S.place ? 'place ' + S.place.name + S.place.ll : [S.tab, S.hotel, S.sight, S.hood].join();
+    if (screen !== shown) { shown = screen; v.innerHTML = html; if (!top) v.scrollTop = 0; }
+    else {
+      const b = pressed && v.contains(pressed) ? pressed : null, y = b && b.getBoundingClientRect().top, t = document.createElement('template'); t.innerHTML = html; patch(v, t.content);
+      // If something appeared or left above the button just pressed, keep that button under the finger.
+      if (b && v.contains(b)) v.scrollTop += b.getBoundingClientRect().top - y;
+    }
+    if (top) v.scrollTop = 0; $('#back').hidden = kindOf() === 'list';
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
     syncPins(); keep();
   };
@@ -198,7 +223,7 @@
 
   // Clicks
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; pressed = b;
     if (d.step) N.play(+d.d > 0 ? 'up' : 'down'); else if (d.tab) N.play('tab'); else if (d.layer) N.play(S.layers[d.layer] || (d.layer === 'snow' && S.snow) ? 'tick' : { trains: 'trains', metra: 'metra', food: 'crunch', parking: 'parking', snow: 'snow' }[d.layer] || 'pop'); else if (d.taste || d.set || d.act || b.id === 'grab') N.play('tick');
     if (d.step) { S[d.step] = Math.max(0, S[d.step] + +d.d); render(); layers(); document.querySelector(`[data-step="${d.step}"][data-d="${d.d}"]`)?.focus(); }
     else if (d.taste) { if (!S.taste) hadFood = S.layers.food; S.taste = S.taste === d.taste ? null : d.taste; render(); layers({ food: !!S.taste || hadFood }); }
@@ -206,15 +231,15 @@
     else if (d.hotel) openHotel(d.hotel);
     else if (d.way) way(d.way);
     else if (d.sight) openSight(d.sight);
-    else if (d.set) { S[d.set] = isNaN(d.v) ? d.v : +d.v; render(); if (d.set === 'walk' && M) { M.route(null); M.rings(byId[S.hotel], S.walk); M.fly({ center: byId[S.hotel].ll, zoom: { 5: 15.200, 10: 14.500, 15: 13.900 }[S.walk], duration: 900 }); } }
-    else if (d.tab) { from = null; hideBite(); closeHotel(); S.tab = d.tab; S.sight = S.place = S.hood = null; render(true); layers({ food: false, trains: false, sights: d.tab !== 'stay' }); if (M) M.home(); }
+    else if (d.set) { S[d.set] = isNaN(d.v) ? d.v : +d.v; render(); if (d.set === 'walk' && M) { const h = byId[S.hotel]; M.ready.then(() => { M.route(null); M.rings(h, S.walk); }); M.fly({ center: byId[S.hotel].ll, zoom: { 5: 15.200, 10: 14.500, 15: 13.900 }[S.walk], duration: 900 }); } }
+    else if (d.tab) { from = null; hideBite(); closeHotel(); S.tab = d.tab; S.sight = S.place = S.hood = null; shown = null; render(true); layers({ food: false, trains: false, sights: d.tab !== 'stay' }); if (M) M.home(); }
     else if (d.layer === 'snow') { S.snow = !S.snow; flips = flips.filter(t => Date.now() - t < 5000).concat(Date.now()); if (flips.length > 4) { flips = []; S.snow = pizza = true; secret('pizza', 'Lake-effect deep dish.'); } drawLayers(); keep(); flakes(); }
     else if (d.layer) { const on = !S.layers[d.layer]; layers({ [d.layer]: on }); if (on && M) { if (d.layer === 'food' || d.layer === 'parking') { if (M.map.getZoom() < 13) M.fly({ center: S.hotel ? byId[S.hotel].ll : [-87.629, 41.889], zoom: 14, pitch: 40 }); hint(d.layer === 'food' ? (matchMedia('(hover:hover)').matches ? 'Click a place to see what it serves' : 'Tap a place to see what it serves') : 'Tap a P for the garage name'); }
       if (on && M && d.layer === 'metra') { if (!S.hotel) M.fly({ center: [-87.637, 41.878], zoom: 13.3, pitch: 52 }); hint('Metra runs from downtown out to the suburbs'); } } }
     else if (b.id === 'grab') sheet(!$('#panel').classList.contains('up'));
     else if (b.id === 'back') close();
     else if (b.id === 'sound') { S.sound = !S.sound; sound(); keep(); N.play('up'); hint(S.sound ? 'Sound on' : 'Sound off'); }
-    else if (d.act === 'saved') { S.onlySaved = !S.onlySaved; render(true); }
+    else if (d.act === 'saved') { S.onlySaved = !S.onlySaved; render(); }
     else if (d.act === 'copy') copy();
   });
   document.addEventListener('change', e => { if (e.target.id === 'sort' || e.target.dataset.todo) N.play('tick'); if (e.target.id === 'sort') { S.sort = e.target.value; render(); } const k = e.target.dataset.todo; if (k) { S.done = e.target.checked ? [...S.done, k] : S.done.filter(x => x !== k); keep(); } });
