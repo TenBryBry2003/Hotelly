@@ -30,10 +30,26 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.08; mar
 #layers button[aria-pressed=true] svg { background: #fff; border-radius: 50%; padding: 3px; }
 #hint { position: absolute; z-index: 5; left: 50%; bottom: 40px; transform: translate(-50%, 20px); padding: 9px 18px; border-radius: 22px; background: var(--pine); color: #fff; font-weight: 600; opacity: 0; transition: .35s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 #hint.on { opacity: 1; transform: translate(-50%, 0); }
-#legend { position: absolute; z-index: 5; left: 16px; bottom: 34px; padding: 10px 14px; background: #fff; border-radius: 14px; font-size: 14px; max-width: 240px; }
+#legend { position: absolute; z-index: 5; left: 16px; bottom: 84px; padding: 10px 14px; background: #fff; border-radius: 14px; font-size: 14px; max-width: 240px; }
 #legend b { display: block; }
 #legend div { display: flex; align-items: center; gap: 8px; }
 #legend i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+#radio { --label: #d4213d; position: absolute; z-index: 5; left: 16px; bottom: 16px; width: 218px; display: flex; align-items: center; gap: 10px; padding: 4px 16px 4px 4px; background: #fff; border-radius: 28px; box-shadow: 0 2px 0 #7fb3c9; }
+#radio button { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; }
+#radio svg { display: block; width: 48px; height: 48px; }
+#radio .label { fill: var(--label); transition: fill .6s; }
+#radio .disc { transform-origin: 24px 24px; animation: spin 3s linear infinite paused; }
+#radio.on .disc, #radio.on .track { animation-play-state: running; }
+#radio .play { fill: var(--pine); }
+#radio.on .sign { display: none; }
+#radio > div { flex: 1; min-width: 0; line-height: 1.3; }
+#radio .ticker { margin: 0; overflow: hidden; white-space: nowrap; font-weight: 600; font-size: 15px; }
+#radio .track { display: inline-block; animation: ticker 10s linear infinite paused; }
+#radio .track span { padding-right: 32px; }
+#radio:not(.on) .track { animation: none; }
+#radio small { font-size: 13px; color: var(--quiet); }
+#radio small a { color: inherit; }
+@keyframes ticker { to { transform: translateX(-50%); } }
 #sleigh { position: absolute; z-index: 6; width: 200px; left: -220px; top: 24%; pointer-events: none; }
 #sleigh.fly { animation: fly 4.200s linear; }
 @keyframes fly { 0% { transform: translate(0, 60px) rotate(-6deg); } 50% { transform: translate(60vw, -50px) rotate(-2deg); } 100% { transform: translate(calc(100vw + 240px), -110px) rotate(-8deg); } }
@@ -245,10 +261,11 @@ section h4 { margin: 14px 0 2px; font-size: 16px; }
   #layers { flex-wrap: nowrap; overflow-x: auto; left: 0; right: 0; top: 0; padding: 12px 12px 8px; pointer-events: auto; scrollbar-width: none; }
   #layers button { flex: none; }
   #legend { bottom: 58px; left: 12px; }
+  #radio { top: 72px; bottom: auto; left: 12px; }
   #hint { bottom: 40px; width: max-content; }
   .hood { font-size: 14px; min-height: 30px; }
   .far .pin svg { width: 28px; height: 31px; }
   .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: 22px; }
 }
 @media (min-width: 861px) and (max-width: 1080px) { :root { --panel: 360px; } #panel h1 { font-size: 30px; } #tabs button { font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } #snow { display: none; } }
+@media (prefers-reduced-motion: reduce) { #radio .track { display: block; overflow: hidden; text-overflow: ellipsis; } #radio .track span + span { display: none; } *, *::before, *::after { animation: none !important; transition: none !important; } #snow { display: none; } }

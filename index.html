@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chicago hotel map</title>
-<meta name="claude:search" content="A 3D winter map of Chicago for choosing a hotel. Set adults, kids and cars to compare totals with tax and parking, see walking areas, moving L and Metra trains, food by type, modeled landmarks and winter sights, and save favorites. Snowy map, evergreen panel, string lights and hidden secrets.">
+<meta name="claude:search" content="A 3D winter map of Chicago for choosing a hotel. Set adults, kids and cars to compare totals with tax and parking, see walking areas, moving L and Metra trains, food by type, modeled landmarks and winter sights, and save favorites. A small Christmas radio plays carols. Snowy map, evergreen panel, string lights and hidden secrets.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/site.css">
@@ -18,6 +18,10 @@
   <nav id="layers" aria-label="Map layers"></nav>
   <div id="hint" role="status"></div>
   <div id="legend" hidden></div>
+  <section id="radio" aria-label="Christmas radio">
+    <button type="button" aria-label="Christmas radio" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="disc"><circle cx="24" cy="24" r="23" fill="#1d2326"/><g fill="none" stroke="#434d52"><circle cx="24" cy="24" r="19.500"/><circle cx="24" cy="24" r="16.500"/><circle cx="24" cy="24" r="13.500"/></g><path d="M24 1a23 23 0 0116 6.500L31 17a10 10 0 00-7-3zM24 47a23 23 0 01-16-6.500L17 31a10 10 0 007 3z" fill="#5d6a72" opacity=".55"/><circle class="label" cx="24" cy="24" r="10.500"/><path d="M24 15.500l3.600 5h-2l3.400 4.800h-10l3.400-4.800h-2z" fill="#fff"/></g><g class="sign"><circle cx="24" cy="24" r="10.500" fill="#fff"/><path class="play" d="M21 18.500v11l9-5.500z"/></g></svg></button>
+    <div><p class="ticker" aria-live="polite"><span class="track"></span></p><small></small></div>
+  </section>
 </main>
 
 <aside id="panel" aria-label="Trip planner">
@@ -54,6 +58,7 @@
 <script src="js/moves.js"></script>
 <script src="js/scene3d.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/radio.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
