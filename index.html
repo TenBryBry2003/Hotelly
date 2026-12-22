@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicago hotel map</title>
+<meta name="claude:search" content="A 3D winter map of Chicago for choosing a hotel. Set adults, kids and cars to compare totals with tax and parking, see walking areas, moving L and Metra trains, food by type, modeled landmarks and winter sights, and save favorites. Snowy map, evergreen panel, string lights and hidden secrets.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<main id="stage">
+  <div id="map" aria-label="Map of Chicago hotels, neighborhoods and trains"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div id="sleigh" aria-hidden="true"></div>
+
+  <nav id="layers" aria-label="Map layers"></nav>
+  <div id="hint" role="status"></div>
+  <div id="legend" hidden></div>
+</main>
+
+<aside id="panel" aria-label="Trip planner">
+  <button id="grab" type="button" aria-expanded="false"><span></span><b>Show more</b></button>
+  <header>
+    <svg id="lights" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <button id="sound" type="button" aria-label="Sound effects" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="waves" d="M15.500 9a4.200 4.200 0 010 6M18 6.300a8 8 0 010 11.400"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <h1>Find your Chicago stay</h1>
+    <p>A winter map of hotels, trains and things to do.</p>
+    <div id="tabs" role="tablist">
+      <button role="tab" id="tab-stay" data-tab="stay">Stay</button>
+      <button role="tab" id="tab-do" data-tab="do">Explore</button>
+      <button role="tab" id="tab-plan" data-tab="plan">Itinerary</button>
+    </div>
+  </header>
+  <button id="back" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Close</span></button>
+  <div id="view" tabindex="-1"></div>
+</aside>
+
+<script src="data/base.js"></script>
+<script src="data/buildings.js"></script>
+<script src="data/city.js"></script>
+<script src="data/places.js"></script>
+<script src="data/blocks.js"></script>
+<script src="data/metra.js"></script>
+<script src="data/extras.js"></script>
+<script src="data/photos.js"></script>
+<script src="js/content.js"></script>
+<script src="js/art.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/map.js"></script>
+<script src="js/models.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/scene3d.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
