@@ -39,6 +39,8 @@ window.SOUND = (() => {
     hotel: () => { bell(88, 0, .9, .22); bell(88, .16, 1.1, .17); },
     save: () => [0, .13, .26, .39, .52, .65].forEach((t, i) => jingle(t, i % 2 ? .1 : .18)),
     unsave: () => tone(500, 0, .18, { to: 240, v: .2 }),
+    // Four quick rubs of an eraser, back and forth
+    erase: () => [[0, 1500, 2500], [.1, 2400, 1300], [.19, 1500, 2600], [.29, 2300, 1100]].forEach(([t, f, to], i) => { noise(t, .1, { f, to, q: 1.3, v: .4 - i * .05, a: .03 }); noise(t, .09, { f: 480, q: 1, v: .22, a: .03 }); }),
     secret: () => [72, 76, 79, 84, 88].forEach((n, i) => bell(n, i * .075, .8, .16)),
     snow: () => [96, 91, 88, 84].forEach((n, i) => bell(n, i * .08, .6, .09)),
     trains: () => { bell(76, 0, .7, .22); bell(72, .3, .9, .22); },
@@ -93,7 +95,7 @@ window.SOUND = (() => {
   };
 
   // Evens out the volume, from measured levels.
-  const LEVEL = { tick: 1.6, pop: 2.5, unsave: 2, metra: 2, parking: 2.2, crunch: 1.7, save: 1.3, c360: 2.2, robie: 3, fountain: 2.2, marina: 1.8, soldier: 2, goat: 1.9, dibs: 2.2, conserv: 1.9, wrigley: 1.5, rink: 1.6, ribbon: 1.6, field: .7, record: .6, obama: .7, secondcity: .75, chinatown: .75, navypier: .8, rate: .8 };
+  const LEVEL = { tick: 1.6, erase: 2, pop: 2.5, unsave: 2, metra: 2, parking: 2.2, crunch: 1.7, save: 1.3, c360: 2.2, robie: 3, fountain: 2.2, marina: 1.8, soldier: 2, goat: 1.9, dibs: 2.2, conserv: 1.9, wrigley: 1.5, rink: 1.6, ribbon: 1.6, field: .7, record: .6, obama: .7, secondcity: .75, chinatown: .75, navypier: .8, rate: .8 };
 
   const make = (name, at, wait, note) => {
     c = at; T0 = c.currentTime + .01 + wait; out = c.createGain();

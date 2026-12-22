@@ -242,7 +242,7 @@
     else if (d.act === 'saved') { S.onlySaved = !S.onlySaved; render(); }
     else if (d.act === 'copy') copy();
   });
-  document.addEventListener('change', e => { if (e.target.id === 'sort' || e.target.dataset.todo) N.play('tick'); if (e.target.id === 'sort') { S.sort = e.target.value; render(); } const k = e.target.dataset.todo; if (k) { S.done = e.target.checked ? [...S.done, k] : S.done.filter(x => x !== k); keep(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'sort') N.play('tick'); else if (e.target.dataset.todo && !e.target.checked) N.play('erase'); if (e.target.id === 'sort') { S.sort = e.target.value; render(); } const k = e.target.dataset.todo; if (k) { S.done = e.target.checked ? [...S.done, k] : S.done.filter(x => x !== k); keep(); } });
 
   // String lights
   { const n = 13, y = i => 10 + 11 * Math.sin((i % 1) * Math.PI), col = ['#ff5a5f', '#ffd36e', '#7fd1f0', '#8fd694']; let p = 'M0 10', o = ''; for (let k = 0; k < 4; k++) p += ` Q${k * 100 + 50} 34 ${k * 100 + 100} 10`; for (let i = 0; i < n; i++) { const x = 14 + i * 31, u = (x % 100) / 100, yy = 10 + 48 * u * (1 - u); o += `<g class="bulb" style="animation-delay:${-(i * .700) % 2.400}s"><path d="M${x - 1.500} ${yy}h3v4h-3z" fill="#0b3129"/><ellipse cx="${x}" cy="${yy + 9}" rx="4" ry="6" fill="${col[i % 4]}"/></g>`; } $('#lights').innerHTML = `<path d="${p}" fill="none" stroke="#0b3129" stroke-width="2"/>${o}`; }
