@@ -66,6 +66,12 @@ window.MAP = (() => {
     }
   });
   map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors, OpenFreeMap, City of Chicago, Metra' }), 'bottom-right');
+  // Shift and drag turns the camera. The map already does this for Ctrl and drag, so pass it on as that.
+  map.boxZoom.disable();
+  map.getCanvasContainer().addEventListener('mousedown', e => {
+    if (!e.shiftKey || e.ctrlKey || e.button) return; e.preventDefault(); e.stopPropagation(); map.getCanvas().focus({ preventScroll: true });
+    e.target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window, detail: e.detail, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, ctrlKey: true }));
+  }, true);
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
 
   const draw = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x); return x.getImageData(0, 0, w, h); };
