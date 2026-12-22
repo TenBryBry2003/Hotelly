@@ -1,4 +1,4 @@
-// Puts the 3D models on the map, keeps them a readable size at every zoom, and moves the trains.
+// Puts the 3D models on the map, keeps them a readable size at every zoom (a few well-known towers stay life-size), and moves the trains.
 window.SCENE = window.THREE && window.MAP && (() => {
   const T = THREE, C = window.CONTENT, { map, calm } = MAP, O = [-87.63, 41.89], mo = maplibregl.MercatorCoordinate.fromLngLat(O, 0), mu = mo.meterInMercatorCoordinateUnits();
   const loc = ll => { const m = maplibregl.MercatorCoordinate.fromLngLat(ll, 0); return [(m.x - mo.x) / mu, (m.y - mo.y) / mu]; };
@@ -11,7 +11,7 @@ window.SCENE = window.THREE && window.MAP && (() => {
   const put = (id, group, ll, o) => { const [x, z] = loc(ll), s = new T.Mesh(disc, shadow); s.scale.set(o.w * .62, 1, o.w * .5); s.position.set(o.w * .07, .3, o.w * -.05); group.add(s); group.position.set(x, 0, z); scene.add(group); const it = { id, g: group, ll, x, z, k: 1, want: 1, n: items.length, ...o }; items.push(it); return it; };
 
   const alive = (g, id) => { if (window.MOVES && MOVES[id]) MOVES[id](g); return g; };
-  for (const [id, m] of Object.entries(C.landmarks)) { const d = MODELS.land[m.model || id]; if (d) put(id, alive(d.build(), m.model || id), m.ll, { w: d.w, h: d.h, px: m.px, small: !m.main, kind: 'land' }); }
+  for (const [id, m] of Object.entries(C.landmarks)) { const d = MODELS.land[m.model || id]; if (d) put(id, alive(d.build(), m.model || id), m.ll, { w: d.w, h: d.h * (m.foot?.[2] || 1), px: m.px, real: m.real, foot: m.foot || [1, 1], small: !m.main, kind: 'land' }); }
 
   for (const [id, m] of Object.entries(C.secrets)) { const d = MODELS.eggs[id]; put('egg:' + id, alive(d.build(), id), m.ll, { w: d.w, h: d.h, px: m.px, small: id !== 'monster', kind: 'egg' }); }
 
@@ -66,11 +66,11 @@ window.SCENE = window.THREE && window.MAP && (() => {
         const want = it.want * (it.id === focus ? 1.35 : 1) * (it.small && it.id !== focus && !it.force ? smooth(12.75, 13.25, z) : 1);
         it.k = calm ? want : it.k + (want - it.k) * .16;
         let a = Math.min(1, Math.max(0, (age - .3 - it.n * .035) / .7)); a = a >= 1 ? 1 : 1 + 2.7 * (a - 1) ** 3 + 1.7 * (a - 1) ** 2;
-        const s = it.s = Math.max(.001, it.px * k * px / it.w * it.k * a); it.g.visible = s > .02; it.g.scale.setScalar(s);
+        const s = it.s = Math.max(.001, it.real ? it.real * a : it.px * k * px / it.w * it.k * a); it.g.visible = s > .02; it.real ? it.g.scale.set(s * it.foot[0], s * (it.foot[2] || 1), s * it.foot[1]) : it.g.scale.setScalar(s);
         if (it.jump) { const e = (t - it.jump) / 1.6; if (e > 1) { it.jump = 0; it.g.position.y = 0; it.g.rotation.set(0, 0, 0); } else { it.g.position.y = Math.abs(Math.sin(e * 9.42)) * (1 - e) * 70 * s; it.g.rotation.y = e * 6.283; } }
         // Each landmark keeps its own clock. A tap speeds it up, then it settles.
         const hot = it.hot ? Math.max(0, 1 - (t - it.hot) / 3.5) : 0; it.t = calm ? 9 : (it.t ?? it.n * 1.7) + dt * (1 + 3 * hot);
-        if (!it.g.visible || it.s * it.w / px < 9) continue; const u = it.g.userData;
+        if (!it.g.visible || !it.real && it.s * it.w / px < 9) continue; const u = it.g.userData;
         if (u.spin && !calm) for (const q of u.spin) q.o.rotation[q.axis] = it.t * q.v % 6.2832;
         if (u.live) for (const f of u.live) f(it.t);
       }
@@ -86,8 +86,8 @@ window.SCENE = window.THREE && window.MAP && (() => {
       for (const f of watch) f();
     }
   };
-  const tall = it => { const a = project(it.x, 0, it.z), b = project(it.x, it.h * it.s, it.z); return Math.max(8, a[1] - b[1]); };
-  const pick = p => { let best = null, bd = 1e9; for (const it of items) { if (!it.g.visible || it.s * it.w / mpp(map.getZoom()) < 12) continue; const a = project(it.x, 0, it.z), h = tall(it), w = Math.max(14, it.w * it.s / mpp(map.getZoom()) * .5); if (Math.abs(p.x - a[0]) < w && p.y < a[1] + w * .5 && p.y > a[1] - h - 4) { const d = Math.abs(p.x - a[0]) + Math.abs(p.y - (a[1] - h / 2)) * .4; if (d < bd) { bd = d; best = it.id; } } } return best; };
+  const tall = it => { const a = project(it.x, 0, it.z), b = project(it.x, it.h * it.s, it.z); return b[2] > 0 ? Math.min(map.getCanvas().clientHeight, Math.max(8, a[1] - b[1])) : map.getCanvas().clientHeight; };
+  const pick = p => { let best = null, bd = 1e9; for (const it of items) { if (!it.g.visible || !it.real && it.s * it.w / mpp(map.getZoom()) < 12) continue; const a = project(it.x, 0, it.z), h = tall(it), w = Math.max(14, it.w * it.s / mpp(map.getZoom()) * .5); const lean = it.real ? (project(it.x, it.h * it.s, it.z)[0] - a[0]) * Math.min(1, Math.max(0, (a[1] - p.y) / h)) : 0, off = Math.abs(p.x - a[0] - lean); if (off < w && p.y < a[1] + w * .5 && p.y > a[1] - h - 4) { const d = off + Math.abs(p.y - (a[1] - h / 2)) * .4; if (d < bd) { bd = d; best = it.id; } } } return best; };
   let last = 0; const loop = n => { if (!document.hidden && n - last > 30) { last = n; map.triggerRepaint(); } requestAnimationFrame(loop); };
   MAP.ready.then(() => { map.addLayer(layer); map.setLayoutProperty('trees', 'visibility', 'none'); document.getElementById('stage').classList.add('solid'); if (!calm) requestAnimationFrame(loop); });
   const by = Object.fromEntries(items.map(i => [i.id, i])), poke = () => map.triggerRepaint();

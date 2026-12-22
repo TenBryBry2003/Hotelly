@@ -181,7 +181,7 @@
     layers({ trains: true }); M.ready.then(() => { M.route(null); M.rings(h, S.walk); stopLabels(); }); M.fly({ center: h.ll, zoom: M.small() ? 13.9 : 14.6, pitch: M.small() ? 48 : 54, bearing: -14 });
   };
   const closeHotel = () => { S.hotel = null; S.taste = null; if (M) M.ready.then(() => { M.rings(null); M.route(null); stopLabels(); }); };
-  const openSight = id => { N.land(id); enter(); hideBite(); closeHotel(); Object.assign(S, { tab: 'do', sight: id, place: null }); render(true); sheet(false); if (!M) return; layers({ sights: true }); M.fly({ center: spot(id), zoom: 15.3, pitch: 58, bearing: -16 }); };
+  const openSight = id => { N.land(id); enter(); hideBite(); closeHotel(); Object.assign(S, { tab: 'do', sight: id, place: null }); render(true); sheet(false); if (!M) return; layers({ sights: true }); M.fly({ center: spot(id), ...(C.landmarks[id]?.real ? { zoom: 14.3, pitch: 56 } : { zoom: 15.3, pitch: 58 }), bearing: -16 }); };
   const openHood = id => { N.play('', { note: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84][Object.keys(C.hoods).indexOf(id) % 11] }); enter(); hideBite(); closeHotel(); Object.assign(S, { tab: 'stay', hood: id, sight: null, place: null }); render(true); if (!M) return; layers({ hoods: true }); const f = CITY.hoods.features.find(f => f.properties.id === id), b = new maplibregl.LngLatBounds(); f.geometry.coordinates[0].forEach(p => b.extend(p)); M.map.fitBounds(b, { padding: { top: 90, bottom: 60, left: 50, right: 50 }, pitch: 45, bearing: -10, maxZoom: 14.500, duration: M.calm ? 0 : 1500 }); };
   const way = id => {
     const h = byId[S.hotel || S.last], s = sightById[id], t = CITY.trips[h.id][id]; if (!M) return; N.play(t.t ? 'route' : 'tab'); sheet(false);
