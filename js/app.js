@@ -39,14 +39,19 @@
   const thumb = (id, icon) => `<span class="thumb">${id ? `<img src="photos/${id}.jpg" alt="" loading="lazy">` : ''}${icon}</span>`;
   const hero = (id, alt, note) => { if (!id) return ''; const p = PHOTOS[id]; return `<figure class="hero"><img src="photos/${id}.jpg" alt="${esc(alt)}"><figcaption>${note ? esc(note) + ' ' : ''}Photo: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a>, ${esc(p.lic)}</figcaption></figure>`; };
   const seg = (name, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-set="${name}" data-v="${v}" aria-pressed="${String(S[name]) === String(v)}">${t}</button>`).join('')}</div>`;
-  const tripText = t => t.t ? `${dots(t.l)}${t.l.map(cap).join(' then ')} Line from ${esc(t.a)}${t.ew > 14 ? `, then ${t.ew} min on foot` : ''}` : t.w > 45 ? 'Best by car or bus' : 'On foot';
+  // Metra trips come from its timetable for the stay. They are listed only where Metra beats the L.
+  const metraName = n => n.replace('Chicago OTC', 'Ogilvie').replace('Chicago Union Station', 'Union Station').replace(/ \(.*\)$/, '').replace(/ - /g, '/').replace(/ Street$/, ' St').replace(/\.$/, '');
+  const metraLine = Object.fromEntries(METRA.lines.map(l => [l.id, l]));
+  const metraTrip = (h, id) => METRA.trips[h.id]?.[id], best = (h, id) => metraTrip(h, id) || CITY.trips[h.id][id];
+  const metraText = t => `<span class="dots">${t.l ? `<i style="background:${C.lines[t.l]}"></i>` : ''}<i style="background:${metraLine[t.r].color}"></i></span>${t.l ? `${cap(t.l)} Line to ${esc(t.lb)}, then ` : ''}${esc(metraLine[t.r].name)} from ${esc(metraName(t.a))}`;
+  const metraSteps = t => [...(t.l ? [[`Walk to ${t.la}`, t.w1], [`${cap(t.l)} Line to ${t.lb}`, Math.max(1, t.t - t.w1 - t.w2 - t.ride - t.ew - 10)], [`Walk to ${metraName(t.a)}`, t.w2]] : [[`Walk to ${metraName(t.a)}`, t.w1]]), [`${metraLine[t.r].name} to ${metraName(t.b)}`, t.ride], ['Walk the rest', t.ew]];
+  const tripText = t => t.r ? metraText(t) : t.t ? `${dots(t.l)}${t.l.map(cap).join(' then ')} Line from ${esc(t.a)}${t.ew > 14 ? `, then ${t.ew} min on foot` : ''}` : t.w > 45 ? 'Best by car or bus' : 'On foot';
   const tripTime = t => t.t ? `${t.t} min` : t.w > 45 ? 'Drive' : `${t.w} min`;
 
   // Food within the ten-minute walking shape, grouped by kind.
   const inside = (p, r) => { let q = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) q = !q; return q; };
   const memo = {}, tastes = h => { const l = memo[h.id] ||= (() => { const r = CITY.iso.features.find(f => f.properties.h === h.id && f.properties.m === 10).geometry.coordinates[0], n = {}; PLACES.food.forEach((p, i) => { if (inside(p, r)) n[EXTRAS.kinds[i]] = (n[EXTRAS.kinds[i]] || 0) + 1; }); return Object.entries(n).sort((a, b) => b[1] - a[1]); })(); return l.filter(([k]) => k !== 'bar' || !S.kids); };
   const trainsNear = h => METRA.stations.map(s => ({ ...s, m: Math.round(Math.hypot((s.ll[0] - h.ll[0]) * 82.9, (s.ll[1] - h.ll[1]) * 110.95) * 1250 / 78) })).sort((a, b) => a.m - b.m).slice(0, 2);
-  const metraName = n => n.replace('Chicago OTC', 'Ogilvie').replace('Chicago Union Station', 'Union Station').replace(/ Street$/, ' St');
   const total = Object.keys(C.secrets).length + 4;
 
   const views = {
@@ -91,7 +96,7 @@
         ${picks.length ? `<ul class="plain" style="margin-top:12px">${picks.map(x => `<li><span><b>${esc(x.p[0])}</b><br>${esc(x.p[3])}</span><span>${Math.max(1, Math.round(x.d))} min</span></li>`).join('')}</ul>` : ''}</section>
 
       <section><h3>Nearest trains</h3><ul class="plain">${st.slice(0, 4).map(s => `<li><span>${dots(s.l)}${esc(s.n)}${s.ada ? '' : ' <span class="note">(stairs only)</span>'}</span><span>${s.m} min</span></li>`).join('')}</ul>
-        <h4>Metra, for the suburbs</h4><ul class="plain">${trainsNear(h).map(s => `<li><span>${esc(metraName(s.n))}</span><span>${s.m > 45 ? 'far' : `about ${s.m} min`}</span></li>`).join('')}</ul></section>
+        <h4>Metra, for the suburbs and the south side</h4><ul class="plain">${trainsNear(h).map(s => `<li><span>${esc(metraName(s.n))}</span><span>${s.m > 45 ? 'far' : `about ${s.m} min`}</span></li>`).join('')}</ul></section>
 
       <section><h3>Getting to the good stuff</h3>
         ${['bean', 'zoolights', 'market', 'field', 'artinst', 'navypier'].map(k => `<button class="trip" data-way="${k}">${A.icon(sightById[k].icon)}<span><strong>${esc(sightById[k].name)}</strong><small>${tripText(tr[k])}</small></span><b>${tripTime(tr[k])}</b></button>`).join('')}
@@ -101,8 +106,8 @@
     do() {
       const h = S.last && byId[S.last], kinds = [['winter', 'Winter things'], ['see', 'Sights'], ['indoors', 'Warm and indoors'], ['night', 'After dark'], ['records', 'Record shops']];
       const s = S.sight && sightById[S.sight];
-      if (s) { const t = h && CITY.trips[h.id][s.id]; return `${hero(pic(s.photo || s.id), s.name, s.id === 'market' ? 'The downtown market.' : '')}<div class="big"><h2>${esc(s.name)}</h2></div><p class="why">${esc(s.text)}</p><section><ul class="plain"><li><span>When</span><span style="flex:0 1 auto;text-align:right">${esc(s.when)}</span></li><li><span>Cost</span><span>${esc(s.price)}</span></li></ul></section>${t ? `<section><h3>From ${esc(h.name)}</h3><button class="trip" data-way="${s.id}">${A.icon(s.icon)}<span><strong>Draw the way</strong><small>${tripText(t)}</small></span><b>${tripTime(t)}</b></button></section>` : '<p class="note">Pick a hotel first and this will show how to get here from it.</p>'}<div class="btns"><a class="btn red" href="${s.url}" target="_blank" rel="noopener">${s.book ? 'Reserve or buy tickets' : 'Details'}</a></div>`; }
-      return `${h ? `<div class="crumb"><p>Times are from <b>${esc(h.name)}</b>.</p></div>` : '<p style="margin-top:0">Pick a hotel and travel times will appear here.</p>'}${kinds.map(([k, t]) => `<h3 style="font-size:20px;margin:18px 0 4px">${t}</h3>${C.sights.filter(x => x.kind === k).map(x => `<button class="trip" data-sight="${x.id}">${thumb(pic(x.photo || x.id), A.icon(x.icon))}<span><strong>${esc(x.name)}</strong><small>${esc(x.when)}</small></span><b>${h ? tripTime(CITY.trips[h.id][x.id]) : ''}</b></button>`).join('')}`).join('')}<p class="note">Hours are from venue and city listings checked ${C.checked}. Holiday weeks change, so confirm before you go.</p><p class="secret">Psst. ${S.found.length} of ${total} secrets found on this map.</p>`;
+      if (s) { const t = h && CITY.trips[h.id][s.id], m = h && metraTrip(h, s.id), go = (t, by) => `<button class="trip" data-way="${s.id}" data-by="${by}">${A.icon(s.icon)}<span><strong>${by === 'metra' ? 'Draw the Metra way' : m ? 'Draw the L way' : 'Draw the way'}</strong><small>${tripText(t)}</small></span><b>${tripTime(t)}</b></button>`; return `${hero(pic(s.photo || s.id), s.name, s.id === 'market' ? 'The downtown market.' : '')}<div class="big"><h2>${esc(s.name)}</h2></div><p class="why">${esc(s.text)}</p><section><ul class="plain"><li><span>When</span><span style="flex:0 1 auto;text-align:right">${esc(s.when)}</span></li><li><span>Cost</span><span>${esc(s.price)}</span></li></ul></section>${t ? `<section><h3>From ${esc(h.name)}</h3>${m ? `${go(m, 'metra')}<ul class="plain">${metraSteps(m).map(([a, n]) => `<li><span>${esc(a)}</span><span>${n ? `${n} min` : ''}</span></li>`).join('')}</ul><p class="note">The total allows 5 minutes to wait for each train. Metra runs about every ${m.every} minutes here in the daytime, so <a href="https://metra.com/" target="_blank" rel="noopener">check the timetable</a> first. It needs its own ticket.</p>` : ''}${m && !t.t ? '' : go(t, 'l')}</section>` : '<p class="note">Pick a hotel first and this will show how to get here from it.</p>'}<div class="btns"><a class="btn red" href="${s.url}" target="_blank" rel="noopener">${s.book ? 'Reserve or buy tickets' : 'Details'}</a></div>`; }
+      return `${h ? `<div class="crumb"><p>Times are from <b>${esc(h.name)}</b>.</p></div>` : '<p style="margin-top:0">Pick a hotel and travel times will appear here.</p>'}${kinds.map(([k, t]) => `<h3 style="font-size:20px;margin:18px 0 4px">${t}</h3>${C.sights.filter(x => x.kind === k).map(x => `<button class="trip" data-sight="${x.id}">${thumb(pic(x.photo || x.id), A.icon(x.icon))}<span><strong>${esc(x.name)}</strong><small>${esc(x.when)}</small></span><b>${h ? tripTime(best(h, x.id)) : ''}</b></button>`).join('')}`).join('')}<p class="note">Hours are from venue and city listings checked ${C.checked}. Holiday weeks change, so confirm before you go.</p><p class="secret">Psst. ${S.found.length} of ${total} secrets found on this map.</p>`;
     },
 
     // Food, garages and the smaller landmarks.
@@ -116,7 +121,7 @@
       return `<div class="sky">${C.weather.map(w => `<div><span>${w.day}</span><b>${w.hi}°</b>low ${w.lo}°<br>${w.sky}</div>`).join('')}</div>
       <section style="margin:0;padding:0 0 18px;border:0"><h3>Before you go</h3>${C.todo.map(([k, t]) => `<label class="check" for="todo-${k}"><input type="checkbox" id="todo-${k}" data-todo="${k}"${S.done.includes(k) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</section>
       ${h ? '' : '<p class="note" style="margin-bottom:14px">Pick a hotel to add travel times.</p>'}
-      ${C.plan.map(d => `<div class="day"><h2>${d.title}</h2><p class="note">${d.note}</p><ol>${d.steps.map(s => `<li><span>${s.t}</span><div>${s.at ? `<button data-sight="${s.at}">${esc(s.what)}</button>` : `<b>${esc(s.what)}</b>`}<p>${esc(s.how)}${s.at && h ? ` ${tripTime(CITY.trips[h.id][s.at])} from ${esc(h.name)}.` : ''}</p></div></li>`).join('')}</ol></div>`).join('')}
+      ${C.plan.map(d => `<div class="day"><h2>${d.title}</h2><p class="note">${d.note}</p><ol>${d.steps.map(s => `<li><span>${s.t}</span><div>${s.at ? `<button data-sight="${s.at}">${esc(s.what)}</button>` : `<b>${esc(s.what)}</b>`}<p>${esc(s.how)}${s.at && h ? ` ${tripTime(best(h, s.at))} from ${esc(h.name)}.` : ''}</p></div></li>`).join('')}</ol></div>`).join('')}
       <p class="note">Forecast for ${C.stay} from Open-Meteo on ${C.checked}, with no snow expected.</p>`;
     }
   };
@@ -189,6 +194,8 @@
     stops.forEach(m => m.remove()); stops = []; if (!S.hotel) return;
     stops = stopsOf(byId[S.hotel]).slice(0, 4).map((s, i) => { const d = document.createElement('div'); d.className = 'stop'; d.innerHTML = s.l.map(x => `<i style="background:${C.lines[x]}"></i>`).join('') + `${esc(s.n)}, ${s.m} min`; return new maplibregl.Marker({ element: d, anchor: i % 2 ? 'right' : 'left', offset: [i % 2 ? -10 : 10, 0] }).setLngLat(s.ll).addTo(M.map); });
   };
+  // Names the two Metra stations on a drawn route.
+  const metraStops = t => [t.a, t.b].forEach(n => { const d = document.createElement('div'); d.className = 'stop via'; d.innerHTML = `<i style="background:${metraLine[t.r].color}"></i>${esc(metraName(n))}`; stops.push(new maplibregl.Marker({ element: d, anchor: 'right', offset: [-12, 0] }).setLngLat(METRA.stations.find(s => s.n === n).ll).addTo(M.map)); });
   const layers = (o = {}) => {
     Object.assign(S.layers, o); drawLayers(); if (!M) return;
     M.ready.then(() => {
@@ -208,12 +215,12 @@
   const closeHotel = () => { S.hotel = null; S.taste = null; if (M) M.ready.then(() => { M.rings(null); M.route(null); stopLabels(); }); };
   const openSight = id => { N.land(id); enter(); hideBite(); closeHotel(); Object.assign(S, { tab: 'do', sight: id, place: null }); render(true); sheet(false); if (!M) return; layers({ sights: true }); M.fly({ center: spot(id), ...(C.landmarks[id]?.real ? { zoom: 14.3, pitch: 56 } : { zoom: 15.3, pitch: 58 }), bearing: -16 }); };
   const openHood = id => { N.play('', { note: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84][Object.keys(C.hoods).indexOf(id) % 11] }); enter(); hideBite(); closeHotel(); Object.assign(S, { tab: 'stay', hood: id, sight: null, place: null }); render(true); if (!M) return; layers({ hoods: true }); const f = CITY.hoods.features.find(f => f.properties.id === id), b = new maplibregl.LngLatBounds(); f.geometry.coordinates[0].forEach(p => b.extend(p)); M.map.fitBounds(b, { padding: { top: 90, bottom: 60, left: 50, right: 50 }, pitch: 45, bearing: -10, maxZoom: 14.500, duration: M.calm ? 0 : 1500 }); };
-  const way = id => {
-    const h = byId[S.hotel || S.last], s = sightById[id], t = CITY.trips[h.id][id]; if (!M) return; N.play(t.t ? 'route' : 'tab'); sheet(false);
-    let p = null; if (t.t && t.l.length === 1) p = M.slice(t.l[0], t.a, t.b); const pts = [h.ll, ...(p || []), s.ll];
-    layers({ trains: true, food: false }); spots[id].m.addTo(M.map); M.ready.then(() => { M.rings(null); M.route(pts); });
-    const b = new maplibregl.LngLatBounds(); pts.forEach(q => b.extend(q)); M.map.fitBounds(b, { padding: M.small() ? { top: 110, bottom: 90, left: 50, right: 50 } : { top: 130, bottom: 130, left: 90, right: 90 }, pitch: 38, bearing: -6, maxZoom: 15, duration: M.calm ? 0 : 1500 });
-    hint(t.t ? (t.l.length > 1 ? `${t.t} min: ${t.l.map(cap).join(' Line, then ')} Line` : `${t.t} min: ${cap(t.l[0])} Line, ${t.a} to ${t.b}`) : t.w > 45 ? 'Best by car or bus' : `${t.w} min on foot`);
+  const way = (id, by) => {
+    const h = byId[S.hotel || S.last], s = sightById[id], m = by === 'metra' && metraTrip(h, id), t = m || CITY.trips[h.id][id]; if (!M) return; N.play(m ? 'metra' : t.t ? 'route' : 'tab'); sheet(false);
+    let p = null; if (m) p = [...(m.l && M.slice(m.l, m.la, m.lb) || []), ...(M.metraSlice(m.r, m.a, m.b) || [])]; else if (t.t && t.l.length === 1) p = M.slice(t.l[0], t.a, t.b); const pts = [h.ll, ...(p || []), s.ll];
+    layers({ trains: !m || !!m.l, metra: !!m, food: false }); spots[id].m.addTo(M.map); M.ready.then(() => { M.rings(null); M.route(pts, !!m); stopLabels(); if (m) metraStops(m); });
+    const b = new maplibregl.LngLatBounds(); pts.forEach(q => b.extend(q)); M.map.fitBounds(b, { padding: M.small() ? { top: 175, bottom: 75, left: 50, right: 50 } : { top: 130, bottom: 130, left: 90, right: 90 }, pitch: 38, bearing: -6, maxZoom: 15, duration: M.calm ? 0 : 1500 });
+    hint(m ? `${m.t} min: ${m.l ? `${cap(m.l)} Line, then ` : ''}${metraLine[m.r].name} to ${metraName(m.b)}` : t.t ? (t.l.length > 1 ? `${t.t} min: ${t.l.map(cap).join(' Line, then ')} Line` : `${t.t} min: ${cap(t.l[0])} Line, ${t.a} to ${t.b}`) : t.w > 45 ? 'Best by car or bus' : `${t.w} min on foot`);
   };
   const love = id => { const i = S.saved.indexOf(id); N.play(i < 0 ? 'save' : 'unsave'); if (i < 0) { S.saved.push(id); if (M && !M.calm) { const e = $('#sleigh'); e.classList.remove('fly'); void e.offsetWidth; e.classList.add('fly'); } hint(`${byId[id].name} saved`); } else S.saved.splice(i, 1); if (!S.saved.length) S.onlySaved = false; render(); };
   const copy = async () => { const t = `Chicago hotel shortlist, ${C.stay}:\n` + S.saved.map(id => { const h = byId[id], c = cost(h); return `${h.name} (${hoodOf(h).name}): ${c ? `about ${usd(c.total)} total, ${c.kind === 1 ? 'one room' : 'two rooms'}${S.cars ? `, parking for ${S.cars}` : ''}` : 'call for price'}`; }).join('\n'); try { await navigator.clipboard.writeText(t); hint('Copied. Paste it anywhere.'); } catch { hint('Copying was blocked by the browser.'); } };
@@ -229,13 +236,13 @@
     else if (d.taste) { if (!S.taste) hadFood = S.layers.food; S.taste = S.taste === d.taste ? null : d.taste; render(); layers({ food: !!S.taste || hadFood }); }
     else if (d.love) love(d.love);
     else if (d.hotel) openHotel(d.hotel);
-    else if (d.way) way(d.way);
+    else if (d.way) way(d.way, d.by);
     else if (d.sight) openSight(d.sight);
     else if (d.set) { S[d.set] = isNaN(d.v) ? d.v : +d.v; render(); if (d.set === 'walk' && M) { const h = byId[S.hotel]; M.ready.then(() => { M.route(null); M.rings(h, S.walk); }); M.fly({ center: byId[S.hotel].ll, zoom: { 5: 15.200, 10: 14.500, 15: 13.900 }[S.walk], duration: 900 }); } }
     else if (d.tab) { from = null; hideBite(); closeHotel(); S.tab = d.tab; S.sight = S.place = S.hood = null; shown = null; render(true); layers({ food: false, trains: false, sights: d.tab !== 'stay' }); if (M) M.home(); }
     else if (d.layer === 'snow') { S.snow = !S.snow; flips = flips.filter(t => Date.now() - t < 5000).concat(Date.now()); if (flips.length > 4) { flips = []; S.snow = pizza = true; secret('pizza', 'Lake-effect deep dish.'); } drawLayers(); keep(); flakes(); }
     else if (d.layer) { const on = !S.layers[d.layer]; layers({ [d.layer]: on }); if (on && M) { if (d.layer === 'food' || d.layer === 'parking') { if (M.map.getZoom() < 13) M.fly({ center: S.hotel ? byId[S.hotel].ll : [-87.629, 41.889], zoom: 14, pitch: 40 }); hint(d.layer === 'food' ? (matchMedia('(hover:hover)').matches ? 'Click a place to see what it serves' : 'Tap a place to see what it serves') : 'Tap a P for the garage name'); }
-      if (on && M && d.layer === 'metra') { if (!S.hotel) M.fly({ center: [-87.637, 41.878], zoom: 13.3, pitch: 52 }); hint('Metra runs from downtown out to the suburbs'); } } }
+      if (on && M && d.layer === 'metra') { if (!S.hotel) M.fly({ center: [-87.637, 41.878], zoom: 13.3, pitch: 52 }); hint('Metra runs from downtown to the south side and the suburbs'); } } }
     else if (b.id === 'grab') sheet(!$('#panel').classList.contains('up'));
     else if (b.id === 'back') close();
     else if (b.id === 'sound') { S.sound = !S.sound; sound(); keep(); N.play('up'); hint(S.sound ? 'Sound on' : 'Sound off'); }

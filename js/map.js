@@ -117,9 +117,9 @@ window.MAP = (() => {
   };
 
   let routeRun = 0;
-  const route = pts => {
+  const route = (pts, wide) => {
     const id = ++routeRun, src = map.getSource('route');
-    if (!pts) return src.setData(empty);
+    if (!pts) return src.setData(empty); map.setPaintProperty('route', 'line-width', wide ? 8 : 5); map.setPaintProperty('route', 'line-dasharray', wide ? [0, 1.3] : [0, 2]); // wide enough to cover the Metra track
     let d = 0; const s = pts.map((p, i) => i ? (d += Math.hypot((p[0] - pts[i - 1][0]) * K, p[1] - pts[i - 1][1])) : 0), r = { c: pts, s, len: d }, t0 = performance.now();
     const step = now => {
       if (id !== routeRun) return;
@@ -136,6 +136,13 @@ window.MAP = (() => {
     return i <= j ? c.slice(i, j + 1) : c.slice(j, i + 1).reverse();
   };
 
+  // The same for Metra. Its path has few points, so the ends are cut at the exact spot beside each station.
+  const metraSlice = (r, a, b) => {
+    const pt = n => METRA.stations.find(s => s.n === n && s.l.includes(r))?.ll, c = METRA.lines.find(l => l.id === r).path, A = pt(a), B = pt(b); if (!A || !B) return null;
+    const on = q => c.slice(1).reduce((m, e, i) => { const s = c[i], dx = (e[0] - s[0]) * K, dy = e[1] - s[1], t = Math.max(0, Math.min(1, ((q[0] - s[0]) * K * dx + (q[1] - s[1]) * dy) / (dx * dx + dy * dy || 1))), p = [s[0] + (e[0] - s[0]) * t, s[1] + dy * t], d = Math.hypot((p[0] - q[0]) * K, p[1] - q[1]); return d < m.d ? { d, k: i + t, p } : m; }, { d: 9 });
+    const i = on(A), j = on(B), [u, v] = i.k <= j.k ? [i, j] : [j, i], o = [u.p, ...c.slice(Math.floor(u.k) + 1, Math.floor(v.k) + 1), v.p]; return i.k <= j.k ? o : o.reverse();
+  };
+
   const set = (l, p, v) => map.setPaintProperty(l, p, v);
   const show = {
     hoods(on, focus) { { const v = k => focus ? ['case', ['==', ['get', 'id'], focus], .3 * k, .08 * k] : .42 * k; set('hoods', 'fill-opacity', on ? ['interpolate', ['linear'], ['zoom'], 13.2, v(1), 14.8, v(.35)] : 0); }; set('hoodline', 'line-opacity', on ? (focus ? ['case', ['==', ['get', 'id'], focus], 1, .25] : .9) : 0); },
@@ -147,5 +154,5 @@ window.MAP = (() => {
     parking(on) { map.setLayoutProperty('garages', 'visibility', on ? 'visible' : 'none'); }
   };
   const fly = o => map[calm ? 'jumpTo' : 'flyTo']({ duration: 1700, ...o });
-  return { map, ready, rings, route, slice, show, fly, home: () => fly(home()), small, calm };
+  return { map, ready, rings, route, slice, metraSlice, show, fly, home: () => fly(home()), small, calm };
 })();

@@ -101,6 +101,7 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.08; mar
 .steam { animation: steam 2s ease-in-out infinite; }
 .stop { background: #fff; color: var(--ink); border-radius: 10px; padding: 2px 9px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px; animation: pop .35s backwards; box-shadow: 0 2px 0 rgba(18, 68, 58, .25); pointer-events: none; z-index: 1; }
 .stop i, .dots i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: none; }
+.stop.via { z-index: 4; }
 .maplibregl-popup { z-index: 12; }
 .maplibregl-popup-content { border-radius: 14px; padding: 12px 34px 12px 15px; font: 15px/1.400 var(--body); box-shadow: 0 6px 24px rgba(11, 49, 41, .25); }
 .maplibregl-popup-content b { display: block; }
