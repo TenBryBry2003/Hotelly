@@ -10,7 +10,11 @@ window.MAP = (() => {
 
   // Real buildings step aside where a landmark model stands.
   const spots = Object.values(C.landmarks).map(l => l.ll);
-  const clear = set => ({ type: 'FeatureCollection', features: set.features.filter(f => { const p = f.geometry.coordinates[0][0]; return !spots.some(q => Math.hypot((p[0] - q[0]) * 82900, (p[1] - q[1]) * 111000) < 65); }) });
+  // A fixed-size tower clears every building that touches its footprint, however big or oddly shaped.
+  const holds = (r, x, y) => r.reduce((c, a, i) => { const b = r[i ? i - 1 : r.length - 1]; return (a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] ? !c : c; }, false);
+  const towers = Object.values(C.landmarks).filter(l => l.clears), grid = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1];
+  const under = ring => towers.some(({ ll, clears: [w, d] }) => { if (Math.abs(ring[0][0] - ll[0]) > .006 || Math.abs(ring[0][1] - ll[1]) > .005) return false; const r = ring.map(p => [(p[0] - ll[0]) * 82900, (p[1] - ll[1]) * 111000]); return r.some(p => Math.abs(p[0]) < w && Math.abs(p[1]) < d) || grid.some(a => grid.some(b => holds(r, a * w, b * d))); });
+  const clear = set => ({ type: 'FeatureCollection', features: set.features.filter(f => { const p = f.geometry.coordinates[0][0]; return !under(f.geometry.coordinates[0]) && !spots.some(q => Math.hypot((p[0] - q[0]) * 82900, (p[1] - q[1]) * 111000) < 65); }) });
   const dots = C.food, kind = PLACES.food.map((_, i) => EXTRAS.kinds[i]);
   const map = new maplibregl.Map({
     container: el, ...home(), minZoom: 10, maxZoom: 17, maxPitch: 62, attributionControl: false,

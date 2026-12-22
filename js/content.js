@@ -113,7 +113,7 @@ window.CONTENT = {
     { id: 'msi', name: 'Science and Industry', ll: [-87.5829, 41.7906], icon: 'museum', kind: 'indoors', price: 'Ticketed', when: 'Listed as 9:30 am to 5:30 pm, confirm first', text: 'A submarine, a coal mine and trees from around the world. It is far south, so take the car or a bus.', url: 'https://www.griffinmsi.org/' },
     { id: 'obama', name: 'Obama Presidential Center', ll: [-87.58588, 41.78624], icon: 'tower', kind: 'see', price: 'Campus free, museum $23 to $30', when: 'Campus 6 am to 9 pm. Museum Mon 1 to 8, Tue 10 to 5', text: 'New in 2026, in Jackson Park. The grounds, playground and library branch are free. Museum tickets are timed and often gone months ahead, so check before making the trip. Metra Electric to 59th Street gets closer than the L. Pair it with Science and Industry nearby.', url: 'https://www.obama.org/visit/' },
     { id: 'c360', name: '360 Chicago', ll: [-87.623177, 41.898979], icon: 'tower', kind: 'see', price: 'Ticketed', when: 'Daily 9 am to 11 pm, last entry 10 pm', text: 'The view up the lakeshore from the old Hancock tower. Sunset is at 4:26 pm.', url: 'https://360chicago.com/' },
-    { id: 'skydeck', name: 'Skydeck', ll: [-87.635885, 41.878504], icon: 'tower', kind: 'see', price: 'Ticketed', when: 'Check hours', text: 'Glass boxes that hang off the 103rd floor of Willis Tower.', url: 'https://theskydeck.com/' },
+    { id: 'skydeck', name: 'Skydeck', ll: [-87.635897, 41.878882], icon: 'tower', kind: 'see', price: 'Ticketed', when: 'Check hours', text: 'Glass boxes that hang off the 103rd floor of Willis Tower.', url: 'https://theskydeck.com/' },
     { id: 'navypier', name: 'Navy Pier wheel', ll: [-87.607475, 41.891704], icon: 'wheel', kind: 'see', price: 'Ticketed ride', when: 'Pier open 11 am to 8 pm Sun to Thu', text: 'The cabins are enclosed, so it works in winter.', url: 'https://navypier.org/' },
     { id: 'history', name: 'Chicago History Museum', ll: [-87.631513, 41.91199], icon: 'museum', kind: 'indoors', price: 'Ticketed', when: 'Open Mon, Dec 28. Tue 9:30 am to 4:30 pm', text: 'Small, warm and rarely crowded. Next to Lincoln Park.', url: 'https://www.chicagohistory.org/visit-us/' },
     { id: 'secondcity', name: 'The Second City', ll: [-87.634892, 41.911611], icon: 'mask', kind: 'night', price: 'Ticketed', when: 'Check show times', text: 'The comedy theater where a lot of Saturday Night Live got its start. Some shows are for adults, so check the age guidance.', url: 'https://www.secondcity.com/', book: true },
@@ -169,8 +169,8 @@ window.CONTENT = {
 
   // Things modeled in 3D. px sets how big each looks; main ones show even when zoomed out.
   landmarks: {
-    // real: a fixed size on the map, this many times life size. foot corrects the model's width, depth and height to the real building.
-    skydeck: { ll: [-87.635885, 41.878504], main: 1, real: 1.15, foot: [.74, .74] }, c360: { ll: [-87.623177, 41.898979], main: 1, real: 1.15, foot: [.84, .52] },
+    // real: a fixed size on the map, this many times life size. foot corrects the model's width, depth and height to the real building. clears: half its width and depth in meters, where grey buildings are left out.
+    skydeck: { ll: [-87.635897, 41.878882], main: 1, real: 1.15, foot: [.74, .74], clears: [42, 42] }, c360: { ll: [-87.623177, 41.898979], main: 1, real: 1.15, foot: [.84, .52], clears: [48, 31] },
     bean: { ll: [-87.6231, 41.8836], px: 60, main: 1 }, navypier: { ll: [-87.6055, 41.8917], px: 84, main: 1 },
     wrigley: { ll: [-87.6549, 41.9487], px: 92, main: 1, name: 'Wrigley Field', fact: 'Home of the Cubs since 1916. The red sign was put up in the 1930s.' },
     market: { ll: [-87.6582, 41.9474], px: 62 }, zoolights: { ll: [-87.6335, 41.9213], px: 70, main: 1 },
@@ -179,11 +179,11 @@ window.CONTENT = {
     msi: { ll: [-87.5829, 41.7906], px: 80, main: 1 }, driehaus: { ll: [-87.6262, 41.8944], px: 38 }, history: { ll: [-87.6313, 41.9121], px: 46 },
     secondcity: { ll: [-87.6349, 41.9116], px: 44 }, conserv: { ll: [-87.6353, 41.9244], px: 52 }, chinatown: { ll: [-87.6322, 41.8526], px: 64, main: 1 }, milwaukee: { ll: [-87.6772, 41.9086], px: 52 },
     watertower: { ll: [-87.6244, 41.8972], px: 34, name: 'Water Tower', fact: 'One of the few buildings here to survive the Great Chicago Fire of 1871.' },
-    marina: { ll: [-87.6287, 41.8881], main: 1, real: 1.15, foot: [1, 1], name: 'Marina City', fact: 'The corncob towers, from the 1960s. The lower floors are all parking.' },
+    marina: { ll: [-87.6287, 41.8881], main: 1, real: 1.15, foot: [1, 1], clears: [57, 25], name: 'Marina City', fact: 'The corncob towers, from the 1960s. The lower floors are all parking.' },
     fountain: { ll: [-87.6189, 41.8758], px: 50, name: 'Buckingham Fountain', fact: 'One of the largest fountains in the world. The water is off in winter.' },
     theatre: { ll: [-87.6279, 41.8857], px: 38, name: 'Chicago Theatre', fact: 'Opened in 1921. The six-story sign is one of the city’s favorite photos.' },
-    stregis: { ll: [-87.6168, 41.8873], main: 1, real: 1.15, foot: [1, 1], name: 'St. Regis Chicago', fact: 'Three wavy blue glass towers by the architect Jeanne Gang.' },
-    mart: { ll: [-87.6353, 41.8885], main: 1, real: 1.15, foot: [1.32, 1.7, 1.18], name: 'Merchandise Mart', fact: 'Opened in 1930, when it was the largest building in the world.' },
+    stregis: { ll: [-87.617415, 41.887246], main: 1, real: 1.15, foot: [1, 1], clears: [56, 22], name: 'St. Regis Chicago', fact: 'Three wavy blue glass towers by the architect Jeanne Gang.' },
+    mart: { ll: [-87.6353, 41.8885], main: 1, real: 1.15, foot: [1.32, 1.7, 1.18], clears: [103, 60], name: 'Merchandise Mart', fact: 'Opened in 1930, when it was the largest building in the world.' },
     soldier: { ll: [-87.6167, 41.8623], px: 74, name: 'Soldier Field', fact: 'Home of the Bears, with 1920s columns around a modern bowl.' },
     adler: { ll: [-87.6068, 41.8663], px: 44, name: 'Adler Planetarium', fact: 'The first planetarium in America. The skyline view outside is free.' },
     daley: { ll: [-87.6301, 41.8838], px: 58, model: 'market' }, obama: { ll: [-87.58588, 41.78624], px: 66, main: 1 },
